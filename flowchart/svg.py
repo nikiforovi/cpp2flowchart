@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from .layout import LGraph, LNode, edge_arrow
+from .layout import LEdge, LGraph, LNode, edge_arrow
 
 FONT = "DejaVu Sans, Segoe UI, Arial, sans-serif"
 STROKE = "#000000"
 TEXT = "#000000"
 EDGE = "#000000"
+LABEL_FILL = "#334155"
+LABEL_HALO = "#ffffff"
 
 _FILL = {
     "terminal": "#ffffff",
@@ -97,6 +99,28 @@ def _node_svg(n: LNode, ox: float, oy: float) -> str:
     return "".join(parts)
 
 
+def _label_svg(e: LEdge, ox: float, oy: float) -> str:
+    """Branch label ("да"/"нет", case codes) with a white halo behind it.
+
+    The halo is a separate <text> painted first, the glyphs come second.
+    A single element with stroke+fill+"paint-order=stroke" only looks
+    right in renderers that implement the CSS paint-order property;
+    Qt's QSvgRenderer (and other basic viewers) ignore it and paint the
+    white stroke on top of the fill, which made the labels invisible.
+    Two stacked elements give the same halo everywhere.
+    """
+    x, y = e.lx + ox, e.ly + oy
+    common = (f'x="{x:.1f}" y="{y:.1f}" font-family="{FONT}" '
+              f'font-size="11" text-anchor="{e.anchor}"')
+    label = _esc(e.label)
+    halo = (
+        f'<text {common} fill="none" stroke="{LABEL_HALO}" '
+        f'stroke-width="3" stroke-linejoin="round">{label}</text>'
+    )
+    text = f'<text {common} fill="{LABEL_FILL}">{label}</text>'
+    return halo + text
+
+
 def render_svg(graphs: list[LGraph]) -> str:
     if not graphs:
         return (
@@ -134,13 +158,7 @@ def render_svg(graphs: list[LGraph]) -> str:
                 f'stroke-width="1.6"{marker}/>'
             )
             if e.label:
-                body.append(
-                    f'<text x="{e.lx + x_off:.1f}" y="{e.ly + oy:.1f}" '
-                    f'font-family="{FONT}" font-size="11" fill="#334155" '
-                    f'text-anchor="{e.anchor}" stroke="#ffffff" '
-                    f'stroke-width="3" paint-order="stroke">'
-                    f'{_esc(e.label)}</text>'
-                )
+                body.append(_label_svg(e, x_off, oy))
         for n in g.nodes:
             body.append(_node_svg(n, x_off, oy))
         x_off += g.width + hgap

@@ -288,6 +288,26 @@ class TestSvg:
         assert "arrow" in svg
         assert "<polygon" in svg  # decisions / io present
 
+    def test_branch_labels_render_without_paint_order(self):
+        # regression: the white halo used to ride on the label's own
+        # <text> via `paint-order="stroke"`. Renderers that do not
+        # implement paint-order (e.g. Qt's QSvgRenderer) paint the white
+        # stroke over the fill, so "да"/"нет" vanished from the drawing.
+        svg = convert_to_svg("void f() { if (c) a(); b(); }")
+        assert "paint-order" not in svg
+        ns = {"s": "http://www.w3.org/2000/svg"}
+        texts = ET.fromstring(svg).findall(".//s:text", ns)
+        for label in ("да", "нет"):
+            glyphs = [t for t in texts if t.text == label]
+            assert len(glyphs) == 2, glyphs  # halo first, glyphs on top
+            halo, text = glyphs
+            assert (halo.get("x"), halo.get("y")) == (text.get("x"),
+                                                     text.get("y"))
+            assert halo.get("fill") == "none"
+            assert halo.get("stroke") == "#ffffff"
+            assert text.get("fill") == "#334155"
+            assert text.get("stroke") is None
+
     def test_empty_program(self):
         root = ET.fromstring(convert_to_svg("// nothing"))
         assert root.tag.endswith("svg")
