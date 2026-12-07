@@ -9,11 +9,15 @@
 
 ## Установка
 
+Зависимости и виртуальное окружение управляются Poetry (`pyproject.toml`,
+точные версии — в `poetry.lock`):
+
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+poetry install
 ```
+
+`requirements.txt` оставлен для pip-сценариев (в частности, установки под
+Wine при сборке .exe) и повторяет пины из `pyproject.toml`.
 
 Python — 3.14.6 (задан через pyenv, см. `.python-version`).
 
@@ -22,7 +26,7 @@ Python — 3.14.6 (задан через pyenv, см. `.python-version`).
 GUI:
 
 ```bash
-python gui.py
+poetry run python gui.py
 ```
 
 На Linux, если на машине есть системный Qt (например, Ubuntu `qt6-base`) и возникает
@@ -38,15 +42,15 @@ python gui.py
 CLI (генерация SVG из файла):
 
 ```bash
-python main.py examples/demo.cpp -o demo.svg
+poetry run python main.py examples/demo.cpp -o demo.svg
 ```
 
 Экспорт в draw.io (diagrams.net) — формат выбирается по расширению
 `-o` (`.drawio` / `.xml`) или флагом `-f drawio`:
 
 ```bash
-python main.py examples/complex.cpp -o complex.drawio
-python main.py examples/complex.cpp -f drawio   # -> examples/complex.drawio
+poetry run python main.py examples/complex.cpp -o complex.drawio
+poetry run python main.py examples/complex.cpp -f drawio   # -> examples/complex.drawio
 ```
 
 Каждая функция — отдельная страница; блоки — штатные фигуры draw.io,
@@ -56,12 +60,13 @@ python main.py examples/complex.cpp -f drawio   # -> examples/complex.drawio
 ## Тесты
 
 ```bash
-pytest
+poetry run pytest
 ```
 
 ## Сборка бинарников (PyInstaller)
 
-Зависимости фиксированы в `requirements.txt`; **PyQt6 держим на ветке 6.9.x**
+Зависимости фиксированы в `pyproject.toml` (`poetry.lock`), дублируются в
+`requirements.txt` для pip/Wine-сборки; **PyQt6 держим на ветке 6.9.x**
 (`PyQt6==6.9.1` + `PyQt6-Qt6==6.9.2`). Причина: начиная с Qt 6.10 Windows-сборка
 `Qt6Core.dll` жёстко импортирует `icuuc.dll` — ICU-библиотеку, которую поставляет
 сама Windows (System32, с 10 версии 1703+). В Wine (в т.ч. PortProton/Proton) этой
